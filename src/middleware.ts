@@ -15,8 +15,9 @@ export async function middleware(request: NextRequest) {
   if (!supabaseConfigured) {
     if (pathname.startsWith("/admin") && !isLogin && !request.cookies.get(DEMO_COOKIE)) {
       const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
+      url.pathname = "/login";
       url.search = "";
+      url.searchParams.set("tab", "admin");
       return NextResponse.redirect(url);
     }
     return response;
@@ -47,8 +48,9 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/admin") && !isLogin && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin/login";
+    url.pathname = "/login";
     url.search = "";
+    url.searchParams.set("tab", "admin");
     return NextResponse.redirect(url);
   }
 
