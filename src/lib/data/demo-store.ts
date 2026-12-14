@@ -101,10 +101,10 @@ function memberCode(): string {
   return `FNDM-${code}`;
 }
 
-function buildCategory(name: string, sort: number, description: string): Category {
+function buildCategory(id: string, name: string, sort: number, description: string): Category {
   const now = new Date().toISOString();
   return {
-    id: randomUUID(),
+    id,
     name,
     slug: slugify(name) || `kategori-${sort}`,
     description,
@@ -115,22 +115,35 @@ function buildCategory(name: string, sort: number, description: string): Categor
   };
 }
 
+// ID tetap (deterministik) agar Mode Demo di Vercel konsisten antar instance
+// serverless. Tanpa ini, setiap instance men-seed ID acak berbeda sehingga
+// keranjang kehilangan produk dan sesi customer bisa tidak ditemukan.
+const SEED = {
+  catFoncup: "10000000-0000-4000-8000-000000000001",
+  catSignature: "10000000-0000-4000-8000-000000000002",
+  catMinibite: "10000000-0000-4000-8000-000000000003",
+  foncup: "20000000-0000-4000-8000-000000000001",
+  signature: "20000000-0000-4000-8000-000000000002",
+  minibite: "20000000-0000-4000-8000-000000000003",
+  customer: "30000000-0000-4000-8000-000000000001",
+} as const;
+
 function buildSeed(): DemoDb {
   const now = new Date().toISOString();
   const salt = randomUUID().replace(/-/g, "");
   const password = process.env.DEMO_ADMIN_PASSWORD?.trim() || "fondante123";
 
   const categories: Category[] = [
-    buildCategory("Foncup", 1, "Dessert cokelat dalam cup."),
-    buildCategory("Signature", 2, "Signature dessert dengan free topping."),
-    buildCategory("Minibite", 3, "Camilan cokelat mini."),
+    buildCategory(SEED.catFoncup, "Foncup", 1, "Dessert cokelat dalam cup."),
+    buildCategory(SEED.catSignature, "Signature", 2, "Signature dessert dengan free topping."),
+    buildCategory(SEED.catMinibite, "Minibite", 3, "Camilan cokelat mini."),
   ];
   const catFoncup = categories[0];
   const catSignature = categories[1];
   const catMinibite = categories[2];
 
   const foncup: Product = {
-    id: randomUUID(),
+    id: SEED.foncup,
     name: "FONCUP",
     slug: "foncup",
     description:
@@ -149,7 +162,7 @@ function buildSeed(): DemoDb {
     updated_at: now,
   };
   const signature: Product = {
-    id: randomUUID(),
+    id: SEED.signature,
     name: "SIGNATURE",
     slug: "signature",
     description:
@@ -168,7 +181,7 @@ function buildSeed(): DemoDb {
     updated_at: now,
   };
   const minibite: Product = {
-    id: randomUUID(),
+    id: SEED.minibite,
     name: "MINIBITE",
     slug: "minibite",
     description:
@@ -189,11 +202,11 @@ function buildSeed(): DemoDb {
 
   const customerSalt = randomUUID().replace(/-/g, "");
   const nadia: DemoCustomer = {
-    id: randomUUID(),
+    id: SEED.customer,
     name: "Nadia Putri",
     email: "nadia@example.com",
     phone: "6281234567891",
-    member_code: memberCode(),
+    member_code: "FNDM-7K2M9Q",
     points: 17,
     total_spent: 170000,
     total_orders: 3,
@@ -459,10 +472,15 @@ function normalizeDb(db: DemoDb): DemoDb {
   db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
   db.events = Array.isArray(db.events) ? db.events : [];
 
-  // Pastikan kategori default selalu tersedia.
-  for (const [index, name] of ["Foncup", "Signature", "Minibite"].entries()) {
+  // Pastikan kategori default selalu tersedia (ID deterministik).
+  const defaultCategories: [string, string][] = [
+    [SEED.catFoncup, "Foncup"],
+    [SEED.catSignature, "Signature"],
+    [SEED.catMinibite, "Minibite"],
+  ];
+  for (const [index, [id, name]] of defaultCategories.entries()) {
     if (!db.categories.some((category) => category.name.toLowerCase() === name.toLowerCase())) {
-      db.categories.push(buildCategory(name, index + 1, ""));
+      db.categories.push(buildCategory(id, name, index + 1, ""));
     }
   }
 
